@@ -1,0 +1,99 @@
+#!/bin/zsh
+set -euo pipefail
+cd "${0:A:h}"
+
+# The settings window. A copy beside this folder wins, so changes there show up right away.
+kit=../menubar-app-settings
+if [[ ! -d "$kit" ]]; then
+  kit=.kit
+  if [[ ! -d "$kit" ]]; then git clone -q https://github.com/tjcages/menubar-app-settings "$kit"; fi
+fi
+
+app="$HOME/Applications/Hush.app"
+binary="$app/Contents/MacOS/Hush"
+actions="$HOME/Applications/Hush Actions"
+identity="${HUSH_SIGN_IDENTITY:-Developer ID Application: Tyler Cagle (HE452HL4WS)}"
+typeset -A labels
+labels=(settings "Hush Menu Bar Settings" pause "Pause Hush Menu Bar" resume "Resume Hush Menu Bar" quit "Quit Hush Menu Bar")
+
+sign_bundle() {
+  codesign --force --sign "$identity" "$1" 2>/dev/null || codesign --force --sign - "$1"
+  codesign --verify --strict "$1"
+}
+
+build() {
+  mkdir -p "$actions"
+  local stage=$(mktemp -d "$HOME/Applications/.hush.XXXXXX")
+  local bundle="$stage/Hush.app"
+  local action helper plist
+  mkdir -p "$bundle/Contents/"{MacOS,Resources}
+  cp Resources/Info.plist "$bundle/Contents/Info.plist"
+  swiftc -O -swift-version 5 -target arm64-apple-macos27.0 Sources/*.swift "$kit"/*.swift -o "$bundle/Contents/MacOS/Hush"
+  swift Tools/Icons.swift "$stage"
+  iconutil -c icns "$stage/Hush.iconset" -o "$bundle/Contents/Resources/Hush.icns"
+  for action in ${(k)labels}; do
+    helper="$stage/${labels[$action]}.app"
+    mkdir -p "$helper/Contents/"{MacOS,Resources}
+    cp "$bundle/Contents/MacOS/Hush" "$helper/Contents/MacOS/HushAction"
+    iconutil -c icns "$stage/$action.iconset" -o "$helper/Contents/Resources/Hush.icns"
+    plist="$helper/Contents/Info.plist"
+    cp Resources/Info.plist "$plist"
+    plutil -remove CFBundleURLTypes "$plist"
+    plutil -replace CFBundleExecutable -string HushAction "$plist"
+    plutil -replace CFBundleIdentifier -string "af.tr.hush.$action" "$plist"
+    plutil -replace CFBundleName -string "${labels[$action]}" "$plist"
+    plutil -replace CFBundleDisplayName -string "${labels[$action]}" "$plist"
+    plutil -insert HushAction -string "$action" "$plist"
+    sign_bundle "$helper"
+  done
+  sign_bundle "$bundle"
+  if [[ -d "$app" ]]; then mv "$app" "$stage/previous.app"; fi
+  mv "$bundle" "$app"
+  for action in ${(k)labels}; do
+    helper="${labels[$action]}.app"
+    if [[ -d "$actions/$helper" ]]; then mv "$actions/$helper" "$stage/previous-$action.app"; fi
+    mv "$stage/$helper" "$actions/$helper"
+  done
+  rm -rf "$stage"
+  echo "Built $app and search actions"
+}
+
+stop() {
+  if pgrep -x Hush >/dev/null; then
+    osascript -e 'quit app id "af.tr.hush"'
+  fi
+}
+
+case "${1:-}" in
+  build) build ;;
+  test) cat Sources/Battery.swift Tests/Battery.swift | swift - ;;
+  run) build; stop; open -g "$app" --args --background ;;
+  arrange) stop; open -g "$app" --args --arrange ;;
+  settings|pause|resume|quit) open -g "$actions/${labels[$1]}.app" ;;
+  on|off|status)
+    [[ -x "$binary" ]] || build
+    "$binary" "$1"
+    ;;
+  *)
+    cat <<'HELP'
+hush
+
+  App
+    settings  Open Hush settings
+    pause     Temporarily disable Hush
+    resume    Restore your choices
+    quit      Quit Hush
+    arrange   Show the battery position markers for Command-dragging
+
+  App menus
+    on        Show on hover in all apps
+    off       Always show in all apps
+    status    Show the current menu preference
+
+  Development
+    build     Install Hush and its search actions
+    run       Build and start in the background
+    test      Check both battery thresholds
+HELP
+    ;;
+esac

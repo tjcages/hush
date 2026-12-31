@@ -1,0 +1,11 @@
+.DS_Store
+.kit
+build
+*.app
+*.dmg
+.env*
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.xcuserstate
