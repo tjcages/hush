@@ -83,7 +83,7 @@ hush
     pause     Temporarily disable Hush
     resume    Restore your choices
     quit      Quit Hush
-    arrange   Show the battery position markers for Command-dragging
+    arrange   Show the battery markers and Wi-Fi for Command-dragging
 
   App menus
     on        Show on hover in all apps

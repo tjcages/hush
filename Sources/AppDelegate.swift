@@ -6,6 +6,7 @@ import SwiftUI
 final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
     private let clock = ClockClick()
     private let icons = IconHover()
+    private let hotspot = HotspotIndicator()
     private let defaults = UserDefaults.standard
     private let login = SMAppService.mainApp
     private var window: PanelWindow?
@@ -59,6 +60,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
         if icons.enabled { icons.setEnabled(true) }
     }
 
+    func applicationWillTerminate(_ notification: Notification) {
+        hotspot.setEnabled(false)
+    }
+
     func perform(_ action: Action) {
         switch action {
         case .settings: showSettings()
@@ -85,6 +90,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
         else { defaults.removeObject(forKey: "menusBeforePause") }
         paused = pausing
         icons.setEnabled(iconsEnabled && !paused)
+        hotspot.setEnabled(!paused)
         clock.setEnabled(clockEnabled && !paused)
     }
 

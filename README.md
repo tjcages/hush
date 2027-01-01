@@ -14,7 +14,7 @@ Search for **Hush** or **Menu Bar** in Spotlight or Raycast. The four launchers 
 
 Quit Hush to restore the normal clock and status icons. The clock shortcut uses Accessibility. Hush never requests Screen Recording or reads calendar data.
 
-The Wi-Fi and Spotlight icons are separate settings in System Settings > Menu Bar. Focus, Screen Mirroring, and Display use Show When Active. Sound stays in Control Center, which keeps the headphones off the bar.
+Hush shows the native Wi-Fi item when macOS reports an active metered Wi-Fi or cellular connection. It stays visible without hovering. Click it to open the usual Wi-Fi menu. Pause or quit Hush to restore your prior Wi-Fi item preference. Spotlight stays a separate setting in System Settings > Menu Bar. Focus, Screen Mirroring, and Display use Show When Active. Sound stays in Control Center, which keeps the headphones off the bar.
 
 ## Commands
 
@@ -28,7 +28,7 @@ Build with the macOS 27 SDK on Apple silicon. The first build also fetches [menu
 | `./hush settings` | Open the settings window |
 | `./hush pause` | Temporarily disable Hush |
 | `./hush resume` | Restore the saved switches |
-| `./hush arrange` | Show the two battery position markers |
+| `./hush arrange` | Show the two battery position markers and the Wi-Fi item |
 | `./hush on` | Show app menus on hover |
 | `./hush off` | Always show app menus |
 | `./hush status` | Read the app menu preference |
@@ -40,7 +40,7 @@ macOS remembers the order of menu bar icons. To set it up on another Mac, use `.
 
 1. Extra apps
 2. Right-pointing chevron, system battery, left-pointing chevron
-3. Active controls, Control Center, and the clock
+3. Wi-Fi, active controls, Control Center, and the clock
 
 Run `./hush run` to return to automatic mode. For a 30% unplugged simulation, quit Hush and run `open ~/Applications/Hush.app --args --low`. Quit and open normally to resume live readings.
 
